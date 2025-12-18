@@ -1,0 +1,180 @@
+# UA-CLF Configuration File
+# Uncertainty-Aware Continual Learning Framework for Agile Software Cost Estimation
+
+# Project Settings
+project:
+  name: "UA-CLF"
+  version: "1.0.0"
+  random_seed: 42
+  device: "auto"  # auto, cpu, cuda
+
+# Data Settings
+data:
+  raw_data_path: "data/raw"
+  processed_data_path: "data/processed"
+  synthetic_data_path: "data/synthetic"
+  
+  # Sprint simulation parameters
+  sprint_simulation:
+    min_sprints_per_project: 5
+    max_sprints_per_project: 15
+    sprint_duration_weeks: 2
+    velocity_variation: 0.15  # 15% sprint-to-sprint variation
+    scope_creep_probability: 0.2
+    scope_creep_magnitude: 0.1  # 10% scope increase when it occurs
+    
+  # Train/validation/test split
+  split:
+    train_ratio: 0.7
+    val_ratio: 0.15
+    test_ratio: 0.15
+    
+  # Sequence parameters
+  sequence:
+    max_sequence_length: 15
+    padding_value: 0.0
+
+# Feature Engineering
+features:
+  # Project-level features
+  project_features:
+    - "project_size"
+    - "team_size"
+    - "complexity"
+    - "language_type"
+    - "development_type"
+    - "total_loc"
+    - "total_fp"
+    
+  # Sprint-level features (engineered)
+  sprint_features:
+    - "sprint_number"
+    - "planned_effort"
+    - "actual_effort"
+    - "velocity"
+    - "velocity_change"
+    - "burn_rate"
+    - "cumulative_effort"
+    - "scope_variation"
+    - "stories_completed"
+    - "stories_remaining"
+    - "defects_found"
+    - "technical_debt"
+    
+  # Normalization
+  normalization:
+    method: "minmax"  # minmax, standard, robust
+    feature_range: [0, 1]
+
+# Model Architecture
+model:
+  # Temporal Model (LSTM)
+  temporal:
+    input_size: 12  # Number of sprint features
+    hidden_size: 64
+    num_layers: 2
+    dropout: 0.2
+    bidirectional: false
+    
+  # Bayesian Layer
+  bayesian:
+    prior_mu: 0.0
+    prior_sigma: 0.1
+    posterior_mu_init: 0.0
+    posterior_rho_init: -3.0
+    num_monte_carlo_samples: 50
+    
+  # Output Layer
+  output:
+    hidden_units: [32, 16]
+    activation: "relu"
+    
+  # Continual Learning
+  continual:
+    method: "ewc"  # ewc (Elastic Weight Consolidation), si (Synaptic Intelligence), replay
+    ewc_lambda: 5000
+    memory_size: 100  # For replay buffer
+    update_frequency: 1  # Update after every N sprints
+    
+  # Drift Detection
+  drift:
+    method: "adwin"  # adwin, page_hinkley, kswin
+    threshold: 0.05
+    window_size: 20
+    sensitivity: 0.1
+
+# Training Settings
+training:
+  # Offline pre-training
+  offline:
+    epochs: 150
+    batch_size: 16
+    learning_rate: 0.0005
+    weight_decay: 0.0001
+    optimizer: "adamw"
+    scheduler:
+      type: "cosine"
+      step_size: 30
+      gamma: 0.5
+    early_stopping:
+      patience: 25
+      min_delta: 0.00001
+      
+  # Online continual learning
+  online:
+    learning_rate: 0.0001
+    update_epochs: 5
+    batch_size: 16
+    
+  # Loss function
+  loss:
+    type: "gaussian_nll"  # gaussian_nll, heteroscedastic, elbo
+    beta: 1.0  # KL divergence weight for ELBO
+    
+  # Checkpointing
+  checkpoint:
+    save_path: "checkpoints"
+    save_best_only: true
+    monitor: "val_loss"
+
+# Evaluation Settings
+evaluation:
+  metrics:
+    - "mae"
+    - "rmse"
+    - "mape"
+    - "picp"  # Prediction Interval Coverage Probability
+    - "mpiw"  # Mean Prediction Interval Width
+    - "drift_accuracy"
+    
+  confidence_levels: [0.90, 0.95, 0.99]
+  
+  # Baseline models for comparison
+  baselines:
+    - "linear_regression"
+    - "random_forest"
+    - "gradient_boosting"
+    - "mlp"
+    - "lstm_deterministic"
+    - "cocomo_ii"
+
+# Visualization Settings
+visualization:
+  plot_style: "seaborn"
+  figure_size: [10, 6]
+  dpi: 150
+  save_format: "png"
+  output_path: "outputs/figures"
+
+# API Settings
+api:
+  host: "0.0.0.0"
+  port: 8000
+  debug: true
+  cors_origins: ["*"]
+  
+# Logging Settings
+logging:
+  level: "INFO"
+  format: "%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+  file: "logs/ua_clf.log"
